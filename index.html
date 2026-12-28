@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon 店面預覽</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: #131716;
+    color: #f2f4ef;
+    --panel: #191e1c;
+    --line: #343c37;
+    --muted: #b5bfb7;
+    --accent: #d4ed91;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  button, input, select { font: inherit; }
+  button, a, select { -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, .viewport:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 276px minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    padding: 25px 16px 18px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  h1 { margin: 0 5px; font-size: 19px; font-weight: 700; letter-spacing: -.025em; }
+  .search {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #121614;
+    color: inherit;
+    font-size: 14px;
+  }
+  .brands { min-height: 0; overflow-y: auto; padding: 1px 1px 4px; }
+  .brand {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr) 12px;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font-size: 13px;
+  }
+  .brand:hover { background: #252d28; }
+  .brand[aria-current="true"] { border-color: #64764a; background: #293427; color: #efffcb; }
+  .number, .count { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+  .brand[aria-current="true"] .number { color: var(--accent); }
+  .brand-toggle {
+    width: 7px;
+    height: 7px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(-45deg);
+  }
+  .brand[aria-expanded="true"] .brand-toggle { transform: rotate(45deg) translateY(-2px); }
+  .notes {
+    margin: 2px 4px 8px 14px;
+    padding: 7px 8px 8px 22px;
+    border-left: 1px solid #64764a;
+    color: #d9e2d9;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .notes li + li { margin-top: 5px; }
+  .sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  #menu, #close-menu { display: none; }
+  .shortcut { margin: auto 4px 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+  kbd { font: inherit; color: #eff4ec; }
+  .empty { padding: 0 8px; color: var(--muted); font-size: 13px; }
+  main {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 15px;
+    min-width: 0;
+    min-height: 0;
+    padding: 18px clamp(12px, 2.4vw, 32px) clamp(12px, 2.4vw, 25px);
+  }
+  .toolbar, .actions, .heading, .segmented, .browser-bar { display: flex; align-items: center; }
+  .toolbar { justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; }
+  .heading { gap: 12px; min-width: 0; }
+  h2 { margin: 0; font-size: clamp(17px, 2.2vw, 26px); letter-spacing: -.025em; }
+  .count { white-space: nowrap; }
+  .actions { flex-wrap: wrap; gap: 6px; }
+  .control, .original, .picker {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #202622;
+    color: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .control:hover, .original:hover { background: #303a33; }
+  .arrow { min-width: 34px; font-size: 18px; }
+  .segmented { gap: 2px; padding: 2px; background: #171c19; border: 1px solid var(--line); border-radius: 8px; }
+  .segmented .control { min-height: 28px; border: 0; background: transparent; }
+  .control[aria-pressed="true"] { color: #19220e; background: var(--accent); font-weight: 650; }
+  .frame {
+    display: grid;
+    grid-template-rows: 39px minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #454e47;
+    border-radius: 11px;
+    background: #222923;
+  }
+  .browser-bar { padding: 0 9px 0 13px; gap: 11px; border-bottom: 1px solid var(--line); }
+  .window-dots { display: flex; gap: 5px; pointer-events: none; }
+  .window-dots i { width: 6px; height: 6px; border-radius: 50%; background: #8b978d; }
+  .address {
+    flex: 1;
+    overflow: hidden;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: #151a17;
+    color: #d2dbd3;
+    font: 11px ui-monospace, Menlo, monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .top { min-height: 26px; background: transparent; }
+  .viewport { min-width: 0; overflow: auto; background: #e7e9e8; color: #131716; overscroll-behavior: contain; }
+  .store-image { display: block; width: 100%; height: auto; margin-inline: auto; }
+  .viewport[data-scale="original"] .store-image { width: auto; max-width: none; }
+  .error { margin: 22px; }
+  .picker { display: none; max-width: 100%; }
+  .app.focus { grid-template-columns: minmax(0, 1fr); }
+  .app.focus aside { display: none; }
+  .app.focus .picker { display: inline-flex; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    aside, #focus { display: none; }
+    .app:not(.focus).menu-open aside {
+      display: flex;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: min(305px, calc(100vw - 20px));
+      border-right: 1px solid #606d61;
+      box-shadow: 6px 0 30px #0008;
+    }
+    #menu, #close-menu { display: inline-flex; }
+    .picker { display: inline-flex; }
+    main { gap: 9px; padding-top: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="sidebar" aria-label="店面清單">
+    <div class="sidebar-heading">
+      <h1>Amazon 店面預覽</h1>
+      <button class="control" id="close-menu" type="button" aria-label="關閉選單">關閉</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="搜尋品牌" aria-label="搜尋品牌" autocomplete="off">
+    <nav class="brands" id="brands" aria-label="切換店面"></nav>
+    <p class="empty" id="empty" hidden>找不到符合的品牌。</p>
+    <p class="shortcut"><kbd>←</kbd> <kbd>→</kbd> 切換店面　<kbd>B</kbd> 切回 Bone</p>
+  </aside>
+  <main>
+    <header class="toolbar">
+      <div class="heading">
+        <h2 id="title" aria-live="polite">Bone · New Release</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="actions">
+        <button class="control" id="menu" type="button" aria-controls="sidebar" aria-expanded="false">店面與特色</button>
+        <select class="picker" id="picker" aria-label="切換店面"></select>
+        <button class="control arrow" type="button" id="previous" aria-label="上一個店面" title="上一個店面（←）">‹</button>
+        <button class="control arrow" type="button" id="next" aria-label="下一個店面" title="下一個店面（→）">›</button>
+        <div class="segmented" role="group" aria-label="預覽比例">
+          <button class="control" type="button" id="fit" aria-pressed="true">符合寬度</button>
+          <button class="control" type="button" id="original" aria-pressed="false">100%</button>
+        </div>
+        <button class="control" type="button" id="focus" aria-pressed="false">專注預覽</button>
+        <a class="original" id="open-image" target="_blank" rel="noopener">開啟截圖 ↗</a>
+      </div>
+    </header>
+    <section class="frame" aria-label="Amazon 店面截圖預覽">
+      <div class="browser-bar">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="address" id="address"></span>
+        <button class="control top" id="top" type="button">回頂端 ↑</button>
+      </div>
+      <div class="viewport" id="viewport" data-scale="fit" tabindex="0" aria-label="整頁截圖，可向下捲動">
+        <img class="store-image" id="image" alt="" hidden>
+        <p class="error" id="error" role="status" hidden>圖片無法載入。請確認截圖與預覽 HTML 位於同一個資料夾。</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  const stores = [
+    { name: 'Bone · New Release', file: 'store-01.jpg', page: '2D5EF992-B6CA-4D00-8C4C-ECE91F6A932F', width: 1497, height: 14007, features: ["Bike Cup Tie 打頭陣，後面接續自行車、跑步與生活用品新品。", "每款用實拍、影片封面與白底商品資訊組成一組，頁尾再集中列出可購買款式。"] },
+    { name: 'Apple', file: 'store-02.jpg', page: '77D9E1F7-0337-4282-9DB6-B6B8FB2DC98D', width: 1920, height: 5322, features: ["「Discover what’s new」以一張主圖集合多款裝置。", "接著用統一的灰底雙欄卡片，讓 Watch、iPad、AirPods 和 Mac 各有清楚的品類入口。"] },
+    { name: 'The North Face', file: 'store-03.jpg', page: '4CB8EA89-2A36-48BC-A2C2-E23C816F9339', width: 1920, height: 9620, features: ["雪地與夜間營帳把冬季送禮放進戶外情境。", "依送禮對象、預算、雪地活動與商品品類分流，情境圖之間穿插可購買的服飾。"] },
+    { name: 'PopSockets', file: 'store-04.jpg', page: 'D0A59E22-4756-430A-BAFD-88E3FC9B361B', width: 1920, height: 12971, features: ["淡紫與淺藍色塊先導向 MagSafe 握把、卡夾、支架等配件。", "中段用 Disney、Harry Potter、Pokémon 等聯名做入口，下方集中呈現熱銷款。"] },
+    { name: 'Anker', file: 'store-05.jpg', page: 'D24FDA17-DECF-46BB-AF47-AF4647D2B1F8', width: 1920, height: 9625, features: ["用多張主視覺依序介紹 MagGo、Prime、Nano 與 SOLIX 等系列。", "靠後才用分類卡整理充電器、行動電源與戶外電源，並以永續影片與媒體標誌收尾。"] },
+    { name: 'Hydro Flask', file: 'store-06.jpg', page: '35FE7892-2638-4C24-87FF-A10D3FA1010F', width: 1920, height: 9282, features: ["暖色節日圖搭配戶外與家庭照片，區分迷你瓶、吸管瓶與兒童禮物。", "每個主題後直接接同系列商品列，底部再用咖啡、餐食與配件情境帶路。"] },
+    { name: 'QUAD LOCK · Motorcycle Kit', file: 'store-07.jpg', page: '9A080FDD-0C39-443F-A698-72C83BC1C8BF', width: 1920, height: 4352, features: ["先用騎乘影片封面與荒野主圖帶入機車使用情境。", "核心是八格安裝位置選單，依把手、前叉管、後視鏡等部位挑支架。"] },
+    { name: 'GoPro', file: 'store-08.jpg', page: 'F632CD0C-828D-4F9A-850D-1D353124F64A', width: 1920, height: 7999, features: ["先主推 MISSION 1，再把創作者配件、360 相機與運動相機分區。", "頁尾用潛水、登山車、滑雪等活動照片，帶讀者找對應的配件。"] },
+    { name: 'Belkin', file: 'store-09.jpg', page: '2995B430-5393-4D60-8CDE-EE1F10036867', width: 3024, height: 23020, features: ["用旅行、工作桌與裝置新配色做三個首屏後的主題入口。", "Apple 與 Galaxy 分流，遊戲、內容創作、充電與擴充座等區塊混排情境圖和商品，亮綠購買按鈕容易辨認。"] },
+    { name: 'Canyon', file: 'store-10.jpg', page: '14606E63-9C20-4D7A-B89C-FD084DCB1164', width: 3024, height: 12152, features: ["頁首直接展示熱銷整車，讓車型、價格與評價容易並列比較。", "登山、電輔及城市休閒車分段陳列，每段搭配騎乘照，最後以品牌影片收尾。"] },
+    { name: 'DJI', file: 'store-11.jpg', page: 'A2F1C74C-8865-4820-AD23-3C56F28F254C', width: 3024, height: 23700, features: ["雪景與紅色禮物貫穿聖誕活動，折扣徽章和同版型商品卡一眼可掃。", "活動下方依空拍、手持運動和專業穩定器分區，各區用使用情境襯托單品。"] },
+    { name: 'Insta360', file: 'store-12.jpg', page: '2A4E9629-9C41-48D0-B37A-F3A6CF3D74D9', width: 3024, height: 26310, features: ["先放清倉、節日優惠與 Harry Potter 聯名，再主推 Luna Ultra。", "往下按 8K 雲台、360、迷你相機等產品類別分段，最後用冬季運動、騎車與水上活動照片導覽。"] }
+  ];
+  const el = (id) => document.getElementById(id);
+  const app = el('app');
+  const viewport = el('viewport');
+  const image = el('image');
+  const search = el('search');
+  const picker = el('picker');
+  const list = el('brands');
+  const error = el('error');
+  let active = -1;
+  let expanded = -1;
+  let matching = [];
+
+  const rows = stores.map((store, index) => {
+    const button = document.createElement('button');
+    button.className = 'brand';
+    button.type = 'button';
+    const number = document.createElement('span');
+    number.className = 'number';
+    number.setAttribute('aria-hidden', 'true');
+    number.textContent = String(index + 1).padStart(2, '0');
+    const label = document.createElement('span');
+    label.textContent = store.name;
+    const toggle = document.createElement('span');
+    toggle.className = 'brand-toggle';
+    toggle.setAttribute('aria-hidden', 'true');
+    const notes = document.createElement('ul');
+    notes.id = 'features-' + index;
+    notes.className = 'notes';
+    notes.hidden = true;
+    for (const feature of store.features) {
+      const item = document.createElement('li');
+      item.textContent = feature;
+      notes.append(item);
+    }
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', notes.id);
+    button.append(number, label, toggle);
+    button.addEventListener('click', () => {
+      show(index);
+      expand(expanded === index ? -1 : index);
+    });
+    const row = document.createElement('div');
+    row.append(button, notes);
+    list.append(row);
+    picker.add(new Option(store.name, index));
+    return { row, button, notes };
+  });
+
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    matching = [];
+    rows.forEach(({ row }, index) => {
+      row.hidden = !stores[index].name.toLowerCase().includes(query);
+      if (!row.hidden) matching.push(index);
+    });
+    el('empty').hidden = matching.length > 0;
+  }
+
+  function show(index) {
+    if (index === active) return;
+    active = index;
+    const store = stores[index];
+    rows.forEach(({ button }, i) => button.setAttribute('aria-current', String(i === index)));
+    picker.value = String(index);
+    el('title').textContent = store.name;
+    el('count').textContent = (index + 1) + ' / ' + stores.length;
+    el('address').textContent = 'amazon.com/stores/page/' + store.page;
+    el('open-image').href = store.file;
+    error.hidden = true;
+    image.hidden = false;
+    image.width = store.width;
+    image.height = store.height;
+    image.alt = store.name + ' 的 Amazon 整頁截圖';
+    image.src = store.file;
+    viewport.scrollTo(0, 0);
+  }
+
+  function expand(index) {
+    expanded = index;
+    rows.forEach(({ button, notes }, position) => {
+      const isOpen = position === index;
+      button.setAttribute('aria-expanded', String(isOpen));
+      notes.hidden = !isOpen;
+    });
+  }
+
+  function selectStore(index) {
+    show(index);
+    expand(index);
+  }
+
+  function step(direction) {
+    const choices = matching.length && getComputedStyle(list).visibility !== 'hidden'
+      && list.getClientRects().length ? matching : stores.map((_, index) => index);
+    const position = choices.indexOf(active);
+    const next = position < 0 ? (direction > 0 ? 0 : choices.length - 1)
+      : (position + direction + choices.length) % choices.length;
+    selectStore(choices[next]);
+  }
+
+  function scale(mode) {
+    const progress = viewport.scrollTop / Math.max(1, image.offsetHeight);
+    viewport.dataset.scale = mode;
+    el('fit').setAttribute('aria-pressed', String(mode === 'fit'));
+    el('original').setAttribute('aria-pressed', String(mode === 'original'));
+    viewport.scrollTo(0, progress * image.offsetHeight);
+  }
+
+  function menuMode(on) {
+    app.classList.toggle('menu-open', on);
+    el('menu').setAttribute('aria-expanded', String(on));
+    if (on) search.focus();
+    else el('menu').focus();
+  }
+
+  function focusMode(on) {
+    app.classList.toggle('focus', on);
+    el('focus').setAttribute('aria-pressed', String(on));
+    el('focus').textContent = on ? '結束專注' : '專注預覽';
+  }
+
+  image.addEventListener('error', () => {
+    image.hidden = true;
+    error.hidden = false;
+  });
+  search.addEventListener('input', filter);
+  picker.addEventListener('change', () => selectStore(Number(picker.value)));
+  el('menu').addEventListener('click', () => menuMode(!app.classList.contains('menu-open')));
+  el('close-menu').addEventListener('click', () => menuMode(false));
+  el('previous').addEventListener('click', () => step(-1));
+  el('next').addEventListener('click', () => step(1));
+  el('fit').addEventListener('click', () => scale('fit'));
+  el('original').addEventListener('click', () => scale('original'));
+  el('focus').addEventListener('click', () => focusMode(!app.classList.contains('focus')));
+  el('top').addEventListener('click', () => viewport.scrollTo(0, 0));
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'Escape' && app.classList.contains('menu-open')) {
+      menuMode(false);
+      return;
+    }
+    if (event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+    if (event.key === 'Escape' && app.classList.contains('focus')) {
+      focusMode(false);
+    } else if (event.key.toLowerCase() === 'b') {
+      search.value = '';
+      filter();
+      selectStore(0);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (viewport.contains(document.activeElement) && viewport.dataset.scale === 'original') return;
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  filter();
+  show(0);
+</script>
+</body>
+</html>
